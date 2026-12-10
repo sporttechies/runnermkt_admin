@@ -3,12 +3,14 @@
 import { ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { KeyRound, LayoutDashboard, LogOut, Package, Store, Tags, Menu, ScrollText, Settings, ShieldCheck, Users, X, type LucideIcon } from "lucide-react";
+import { KeyRound, LayoutDashboard, LogOut, Package, ShoppingBag, Wallet, Store, Tags, Menu, ScrollText, Settings, ShieldCheck, Users, X, type LucideIcon } from "lucide-react";
 import { adminApi, signOut, type Me } from "@/lib/api";
 
 const NAV: { label: string; href: string; icon: LucideIcon; title: string; owner?: boolean }[] = [
   { label: "Overview", href: "/", icon: LayoutDashboard, title: "Marketplace overview" },
   { label: "Sellers", href: "/sellers", icon: Store, title: "Sellers" },
+  { label: "Orders", href: "/orders", icon: ShoppingBag, title: "Orders" },
+  { label: "Finance", href: "/finance", icon: Wallet, title: "Finance" },
   { label: "Products", href: "/products", icon: Package, title: "Products" },
   { label: "Categories", href: "/categories", icon: Tags, title: "Categories" },
   { label: "Staff", href: "/staff", icon: ShieldCheck, title: "Staff and roles", owner: true },
@@ -28,7 +30,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     adminApi.me().then(setUser).catch(() => {});
   }, []);
   useEffect(() => setOpen(false), [pathname]);
-  const title = pathname.startsWith("/products/") ? "Product review" : pathname.startsWith("/sellers/") ? "Seller" : NAV.find((n) => isActive(pathname, n.href))?.title ?? "Admin console";
+  const title = pathname.startsWith("/finance/") ? "Seller account" : pathname.startsWith("/orders/") ? "Order" : pathname.startsWith("/products/") ? "Product review" : pathname.startsWith("/sellers/") ? "Seller" : NAV.find((n) => isActive(pathname, n.href))?.title ?? "Admin console";
 
   return (
     <div className="min-h-dvh bg-[#f7f9fb] text-[#0a0b0d]">

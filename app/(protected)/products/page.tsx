@@ -82,7 +82,7 @@ function List() {
                     <Link href={`/products/${p.id}`} className="flex items-center gap-3">
                       {p.imageUrl
                         // eslint-disable-next-line @next/next/no-img-element
-                        ? <img src={p.imageUrl} alt="" className="size-11 rounded-lg object-cover" />
+                        ? <img src={p.imageUrl} alt="" className="size-11 rounded-lg border border-slate-200 bg-white object-contain" />
                         : <span className="size-11 rounded-lg bg-slate-100" />}
                       <span><span className="block font-semibold text-[#007cc2] hover:underline">{p.name}</span><span className="text-xs text-slate-500">{p.categoryName ?? "No category"} · {p.variantCount} option{p.variantCount === 1 ? "" : "s"}</span></span>
                     </Link>

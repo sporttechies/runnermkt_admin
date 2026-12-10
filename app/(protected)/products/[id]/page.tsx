@@ -59,12 +59,12 @@ export default function ProductReviewPage() {
           {p.images.length === 0 ? <div className="grid aspect-square place-items-center rounded-2xl bg-slate-100 text-sm text-slate-400">No photos</div> : (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.images[cover]?.url} alt={p.images[cover]?.alt ?? p.name} className="aspect-square w-full rounded-2xl border border-slate-200 object-cover" />
+              <img src={p.images[cover]?.url} alt={p.images[cover]?.alt ?? p.name} className="aspect-square w-full rounded-xl border border-slate-200 bg-white object-contain" />
               <div className="flex flex-wrap gap-2">
                 {p.images.map((img, i) => (
                   <button key={img.id} onClick={() => setCover(i)} aria-label={`Photo ${i + 1}`} className={`overflow-hidden rounded-lg border-2 ${i === cover ? "border-[#007cc2]" : "border-transparent"}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={img.url} alt="" className="size-14 object-cover" />
+                    <img src={img.url} alt="" className="size-14 bg-white object-contain" />
                   </button>
                 ))}
               </div>
