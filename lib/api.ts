@@ -103,18 +103,25 @@ export type Settings = {
   notifications: { adminEmails: string[] };
   checkout: { shippingCents: number; freeOverCents: number | null };
   returns: { windowDays: number };
+  payments: PaymentSettings;
 };
+export type PaymentSettings = {
+  methods: { cod: boolean; mpesa: boolean; paystack: boolean; invoice: boolean }; invoiceDueDays: number;
+  bank: { bankName: string; accountName: string; accountNumber: string; branch: string; swift: string; paybill: string; paybillAccount: string; till: string; instructions: string };
+};
+export type PaymentRow = { id: string; kind: "charge" | "refund"; method: string; status: "pending" | "paid" | "failed" | "cancelled"; amountCents: number; phone: string | null; receipt: string | null; failure: string | null; createdAt: string; paidAt: string | null; orderId: string; orderNumber: string; currency: string; customerName: string };
+export type AwaitingRow = { orderId: string; orderNumber: string; currency: string; customerName: string; method: "mpesa" | "paystack" | "invoice"; createdAt: string; invoiceNumber: string | null; dueAt: string | null; customerReference: string | null; reportedAt: string | null; dueCents: number };
 export type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered" | "cancelled";
-export type OrderRow = { id: string; number: string; createdAt: string; totalCents: number; currency: string; customerName: string; customerEmail: string; parts: { seller: string; status: OrderStatus }[] };
+export type OrderRow = { id: string; number: string; paymentMethod: string; paymentStatus: string; createdAt: string; totalCents: number; currency: string; customerName: string; customerEmail: string; parts: { seller: string; status: OrderStatus }[] };
 export type OrderItem = { id: string; name: string; label: string; imageUrl: string | null; unitPriceCents: number; quantity: number; lineTotalCents: number };
 export type OrderFull = {
-  id: string; number: string; currency: string; guest: boolean; discountCents: number; couponCode: string | null; subtotalCents: number; shippingCents: number; totalCents: number; createdAt: string; note: string | null; paymentMethod: string;
+  id: string; number: string; currency: string; guest: boolean; paymentMethod: "cod" | "mpesa" | "paystack" | "invoice"; paymentStatus: "paid" | "unpaid"; paidAt: string | null; refundedCents: number; refundDueCents: number; payments: PaymentRow[]; invoice: { number: string; dueAt: string; customerReference: string | null; reportedAt: string | null } | null; discountCents: number; couponCode: string | null; subtotalCents: number; shippingCents: number; totalCents: number; createdAt: string; note: string | null;
   contact: { name: string; email: string; phone: string };
   shipTo: { recipient: string; phone: string; line1: string; line2: string | null; city: string; region: string | null; postalCode: string | null; country: string };
   sellerOrders: { id: string; status: OrderStatus; subtotalCents: number; shippingCents: number; totalCents: number; seller: { id: string; name: string }; cancelledBy: string | null; cancelReason: string | null; items: OrderItem[]; carrier: string | null; trackingRef: string | null; commissionBps?: number; commissionCents?: number | null; timeline: { status: OrderStatus; by: string | null; note: string | null; at: string }[] }[];
 };
 
-export type LedgerEntry = { id: number; kind: "commission" | "payment_in" | "payment_out" | "adjustment" | "coupon" | "return"; amountCents: number; note: string | null; reference: string | null; orderNumber: string | null; createdAt: string };
+export type LedgerEntry = { id: number; kind: "commission" | "payment_in" | "payment_out" | "adjustment" | "coupon" | "return" | "sale"; amountCents: number; note: string | null; reference: string | null; orderNumber: string | null; createdAt: string };
 export type FinanceRow = { id: string; name: string; status: SellerStatus; commissionPercent: number; balanceCents: number; commissionCents: number; salesCents: number; deliveredOrders: number };
 export type FinanceSummary = { deliveredOrders: number; salesCents: number; commissionCents: number; netCents: number; openOrders: number; openValueCents: number; balanceCents: number };
 export type EntryInput = { kind: "payment_in" | "payment_out" | "adjustment"; amountCents: number; note?: string | null; reference?: string | null };
@@ -132,6 +139,11 @@ export type ReturnRow = {
 export type ReviewRow = { id: string; productName: string; sellerName: string; orderNumber: string; author: string; rating: number; title: string | null; body: string | null; status: "published" | "hidden"; reply: string | null; createdAt: string };
 
 export const adminApi = {
+  payments: (page = 1) => request<{ data: PaymentRow[]; total: number; page: number; pages: number }>(`/payments?page=${page}`),
+  awaitingPayments: () => request<{ data: AwaitingRow[] }>("/payments?filter=awaiting"),
+  paymentStatus: () => request<{ mpesa: { configured: boolean; callbackUrl: string | null; environment: string }; paystack: { configured: boolean; webhookUrl: string } }>("/payments/status"),
+  markPaid: (orderId: string, b: { reference?: string | null; note?: string | null }) => request(`/orders/${orderId}/payment`, send("POST", b)),
+  refundOrder: (orderId: string, b: { amountCents: number; reference?: string | null; note?: string | null }) => request(`/orders/${orderId}/refund`, send("POST", b)),
   coupons: async () => (await request<{ data: Coupon[] }>("/coupons")).data,
   createCoupon: async (b: CouponInput) => (await request<{ data: Coupon }>("/coupons", send("POST", b))).data,
   updateCoupon: async (id: string, b: Partial<CouponInput>) => (await request<{ data: Coupon }>(`/coupons/${id}`, send("PATCH", b))).data,

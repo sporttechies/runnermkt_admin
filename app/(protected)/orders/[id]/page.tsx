@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { adminApi, type OrderFull } from "@/lib/api";
+import { PaymentBox } from "@/components/payment-box";
 import { ErrorNote, Modal, dangerBtn, errMsg, ghostBtn, inputCls } from "@/components/modal";
 import { formatCents, formatDateTime } from "@/lib/format";
 import { ORDER_LABEL, ORDER_STYLE } from "@/lib/orders";
@@ -28,9 +29,10 @@ export default function OrderPage() {
   const a = o.shipTo;
   return (
     <div className="space-y-5">
-      <div><Link href="/orders" className="text-sm font-semibold text-[#007cc2] hover:underline">← All orders</Link><h2 className="mt-1 text-2xl font-extrabold tracking-tight">Order {o.number}</h2><p className="text-sm text-slate-500">Placed {formatDateTime(o.createdAt)} · Pay on delivery</p></div>
+      <div><Link href="/orders" className="text-sm font-semibold text-[#007cc2] hover:underline">← All orders</Link><h2 className="mt-1 text-2xl font-extrabold tracking-tight">Order {o.number}</h2><p className="text-sm text-slate-500">Placed {formatDateTime(o.createdAt)} · {({ cod: "Pay on delivery", mpesa: "M-Pesa", paystack: "Paystack", invoice: "Invoice" })[o.paymentMethod]}</p></div>
       <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
         <div className="space-y-5">
+          <PaymentBox o={o} onChange={() => adminApi.order(id).then(setO)} />
           {o.sellerOrders.map((s) => (
             <section key={s.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
               <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3"><Link href={`/sellers/${s.seller.id}`} className="font-bold hover:text-[#007cc2]">{s.seller.name}</Link><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${ORDER_STYLE[s.status]}`}>{ORDER_LABEL[s.status]}</span></div>

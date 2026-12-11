@@ -8,7 +8,7 @@ import { ErrorNote, Notice, errMsg, inputCls, primaryBtn } from "@/components/mo
 import { formatCents, formatDateTime } from "@/lib/format";
 
 type Data = Awaited<ReturnType<typeof adminApi.financeSeller>>;
-const KIND: Record<LedgerEntry["kind"], string> = { commission: "Commission", payment_in: "Seller paid us", payment_out: "We paid seller", adjustment: "Adjustment", coupon: "Coupon (RunnerMKT pays)", return: "Commission returned (refund)" };
+const KIND: Record<LedgerEntry["kind"], string> = { commission: "Commission", payment_in: "Seller paid us", payment_out: "We paid seller", adjustment: "Adjustment", coupon: "Coupon (RunnerMKT pays)", return: "Return adjustment", sale: "Paid-online sale (we owe seller)" };
 
 export default function SellerFinancePage() {
   const { id } = useParams<{ id: string }>();

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { adminApi, type Settings } from "@/lib/api";
+import { adminApi, type PaymentSettings, type Settings } from "@/lib/api";
 import { ErrorNote, Notice, areaCls, errMsg, inputCls, primaryBtn } from "@/components/modal";
 
 type Key = keyof Settings;
@@ -28,13 +28,17 @@ export default function SettingsPage() {
   const [emails, setEmails] = useState("");
   const [ship, setShip] = useState({ fee: "0", free: "" });
   const [days, setDays] = useState("7");
+  const [pay, setPay] = useState<PaymentSettings | null>(null);
+  const [dueDays, setDueDays] = useState("3");
+  const [prov, setProv] = useState<Awaited<ReturnType<typeof adminApi.paymentStatus>> | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<Key | "">("");
   const [saved, setSaved] = useState<Key | "">("");
 
   useEffect(() => {
-    adminApi.settings().then((v) => { setS(v); setEmails(v.notifications.adminEmails.join(", ")); setDays(String(v.returns.windowDays)); setShip({ fee: String(v.checkout.shippingCents / 100), free: v.checkout.freeOverCents == null ? "" : String(v.checkout.freeOverCents / 100) }); }).catch((e) => setError(errMsg(e)));
+    adminApi.settings().then((v) => { setS(v); setEmails(v.notifications.adminEmails.join(", ")); setDays(String(v.returns.windowDays)); setPay(v.payments); setDueDays(String(v.payments.invoiceDueDays)); setShip({ fee: String(v.checkout.shippingCents / 100), free: v.checkout.freeOverCents == null ? "" : String(v.checkout.freeOverCents / 100) }); }).catch((e) => setError(errMsg(e)));
   }, []);
+  useEffect(() => { adminApi.paymentStatus().then(setProv).catch(() => {}); }, []);
 
   async function save<K extends Key>(key: K, value: Settings[K]) {
     setBusy(key); setSaved(""); setError("");
@@ -95,6 +99,33 @@ export default function SettingsPage() {
         <label className="block text-sm font-semibold">Fee per seller<input inputMode="decimal" value={ship.fee} onChange={(e) => setShip({ ...ship, fee: e.target.value })} className={inputCls} /></label>
         <label className="block text-sm font-semibold">Free delivery from <span className="font-normal text-slate-500">(optional)</span><input inputMode="decimal" value={ship.free} onChange={(e) => setShip({ ...ship, free: e.target.value })} placeholder="No free delivery" className={inputCls} /></label>
       </Section>
+
+      {pay && (
+        <>
+          <Section title="Ways to pay" busy={busy === "payments"} saved={saved === "payments"}
+            onSave={() => { const d = Number(dueDays); if (!Number.isInteger(d) || d < 1 || d > 30) return setError("Enter the invoice due days as a whole number from 1 to 30."); save("payments", { ...pay, invoiceDueDays: d }); }}
+            hint="Choose which payment methods customers can use at checkout. M-Pesa and Paystack also need their keys in the server's .env file; the status line shows whether the server is ready.">
+            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+              {([["cod", "Pay on delivery", "The seller collects the cash and owes you the commission."], ["mpesa", "M-Pesa (STK push)", prov ? (prov.mpesa.configured ? `Server ready (${prov.mpesa.environment}).` : "Server keys are missing in .env, so customers won't see it yet.") : ""], ["paystack", "Paystack (card, M-Pesa, bank)", prov ? (prov.paystack.configured ? "Server ready." : "Server key is missing in .env, so customers won't see it yet.") : ""], ["invoice", "Invoice (bank, paybill, till)", "Customers get an invoice with the details below; you confirm the payment."]] as const).map(([k, l, h]) => (
+                <li key={k}><label className="flex cursor-pointer items-start gap-3 px-4 py-3 text-sm"><input type="checkbox" className="mt-1 size-4 accent-[#007cc2]" checked={pay.methods[k]} onChange={(e) => setPay({ ...pay, methods: { ...pay.methods, [k]: e.target.checked } })} /><span><span className="block font-semibold">{l}</span><span className="block text-slate-500">{h}</span></span></label></li>
+              ))}
+            </ul>
+            <label className="block text-sm font-semibold">Invoice due after (days)<input inputMode="numeric" value={dueDays} onChange={(e) => setDueDays(e.target.value)} className={inputCls} /></label>
+            <p className="text-xs text-slate-500">Unpaid invoice orders are cancelled and the items go back on the shelf once the due date passes. Unpaid M-Pesa and Paystack orders are cancelled after an hour.</p>
+            {prov && prov.paystack.configured && <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">Paystack webhook address (paste it in your Paystack dashboard under Settings, API Keys &amp; Webhooks):<br /><span className="font-mono font-semibold">{prov.paystack.webhookUrl}</span></p>}
+          </Section>
+
+          <Section title="Bank and paybill details" busy={busy === "payments"} saved={saved === "payments"} onSave={() => save("payments", { ...pay, invoiceDueDays: Number(dueDays) || pay.invoiceDueDays })}
+            hint="Printed on invoices and sent in the order email when a customer chooses to pay by invoice. Leave out anything you don't use.">
+            <div className="grid gap-3 sm:grid-cols-2">
+              {([["bankName", "Bank"], ["accountName", "Account name"], ["accountNumber", "Account number"], ["branch", "Branch"], ["swift", "SWIFT code"], ["paybill", "M-Pesa paybill number"], ["paybillAccount", "Paybill account name"], ["till", "M-Pesa till number"]] as const).map(([k, l]) => (
+                <label key={k} className="block text-sm font-semibold">{l}<input value={pay.bank[k]} onChange={(e) => setPay({ ...pay, bank: { ...pay.bank, [k]: e.target.value } })} maxLength={80} className={inputCls} /></label>
+              ))}
+            </div>
+            <label className="block text-sm font-semibold">Extra instructions <span className="font-normal text-slate-500">(optional)</span><textarea rows={2} maxLength={500} value={pay.bank.instructions} onChange={(e) => setPay({ ...pay, bank: { ...pay.bank, instructions: e.target.value } })} placeholder="Use the order number as the payment reference." className={areaCls} /></label>
+          </Section>
+        </>
+      )}
 
       <Section title="Returns" busy={busy === "returns"} saved={saved === "returns"}
         onSave={() => { const d = Number(days); if (!Number.isInteger(d) || d < 0 || d > 90) return setError("Enter a whole number of days from 0 to 90."); save("returns", { windowDays: d }); }}
