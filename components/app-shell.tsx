@@ -3,13 +3,16 @@
 import { ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { KeyRound, LayoutDashboard, LogOut, Package, ShoppingBag, Wallet, Store, Tags, Menu, ScrollText, Settings, ShieldCheck, Users, X, type LucideIcon } from "lucide-react";
+import { KeyRound, LayoutDashboard, LogOut, Package, ShoppingBag, Wallet, Store, Tags, Menu, ScrollText, Settings, ShieldCheck, Users, X, type LucideIcon, RotateCcw, Star, TicketPercent } from "lucide-react";
 import { adminApi, signOut, type Me } from "@/lib/api";
 
 const NAV: { label: string; href: string; icon: LucideIcon; title: string; owner?: boolean }[] = [
   { label: "Overview", href: "/", icon: LayoutDashboard, title: "Marketplace overview" },
   { label: "Sellers", href: "/sellers", icon: Store, title: "Sellers" },
   { label: "Orders", href: "/orders", icon: ShoppingBag, title: "Orders" },
+  { label: "Returns", href: "/returns", icon: RotateCcw, title: "Returns" },
+  { label: "Coupons", href: "/coupons", icon: TicketPercent, title: "Coupons" },
+  { label: "Reviews", href: "/reviews", icon: Star, title: "Review moderation" },
   { label: "Finance", href: "/finance", icon: Wallet, title: "Finance" },
   { label: "Products", href: "/products", icon: Package, title: "Products" },
   { label: "Categories", href: "/categories", icon: Tags, title: "Categories" },

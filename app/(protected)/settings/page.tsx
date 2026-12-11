@@ -27,12 +27,13 @@ export default function SettingsPage() {
   const [s, setS] = useState<Settings | null>(null);
   const [emails, setEmails] = useState("");
   const [ship, setShip] = useState({ fee: "0", free: "" });
+  const [days, setDays] = useState("7");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<Key | "">("");
   const [saved, setSaved] = useState<Key | "">("");
 
   useEffect(() => {
-    adminApi.settings().then((v) => { setS(v); setEmails(v.notifications.adminEmails.join(", ")); setShip({ fee: String(v.checkout.shippingCents / 100), free: v.checkout.freeOverCents == null ? "" : String(v.checkout.freeOverCents / 100) }); }).catch((e) => setError(errMsg(e)));
+    adminApi.settings().then((v) => { setS(v); setEmails(v.notifications.adminEmails.join(", ")); setDays(String(v.returns.windowDays)); setShip({ fee: String(v.checkout.shippingCents / 100), free: v.checkout.freeOverCents == null ? "" : String(v.checkout.freeOverCents / 100) }); }).catch((e) => setError(errMsg(e)));
   }, []);
 
   async function save<K extends Key>(key: K, value: Settings[K]) {
@@ -93,6 +94,12 @@ export default function SettingsPage() {
         hint="Charged once for each seller in an order. Set the second box to make delivery free once a seller's items reach that amount. Leave it empty for no free delivery.">
         <label className="block text-sm font-semibold">Fee per seller<input inputMode="decimal" value={ship.fee} onChange={(e) => setShip({ ...ship, fee: e.target.value })} className={inputCls} /></label>
         <label className="block text-sm font-semibold">Free delivery from <span className="font-normal text-slate-500">(optional)</span><input inputMode="decimal" value={ship.free} onChange={(e) => setShip({ ...ship, free: e.target.value })} placeholder="No free delivery" className={inputCls} /></label>
+      </Section>
+
+      <Section title="Returns" busy={busy === "returns"} saved={saved === "returns"}
+        onSave={() => { const d = Number(days); if (!Number.isInteger(d) || d < 0 || d > 90) return setError("Enter a whole number of days from 0 to 90."); save("returns", { windowDays: d }); }}
+        hint="How many days after delivery a customer can ask to return items. Use 0 to switch returns off.">
+        <label className="block text-sm font-semibold">Return period (days)<input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} className={inputCls} /></label>
       </Section>
 
       <Section title="Notification emails" busy={busy === "notifications"} saved={saved === "notifications"}

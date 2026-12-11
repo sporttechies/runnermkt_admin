@@ -53,10 +53,10 @@ export default function OrderPage() {
           ))}
         </div>
         <aside className="space-y-5">
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 text-sm"><h3 className="font-bold">Customer</h3><p className="mt-2 text-slate-700">{o.contact.name}<br />{o.contact.email}<br />{o.contact.phone}</p></section>
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 text-sm"><h3 className="font-bold">Customer</h3><p className="mt-2 text-slate-700">{o.contact.name}{o.guest && <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">Guest</span>}<br />{o.contact.email}<br />{o.contact.phone}</p></section>
           <section className="rounded-2xl border border-slate-200 bg-white p-5 text-sm"><h3 className="font-bold">Deliver to</h3><p className="mt-2 text-slate-700">{a.recipient}<br />{a.line1}{a.line2 ? `, ${a.line2}` : ""}<br />{[a.city, a.region, a.postalCode].filter(Boolean).join(", ")}<br />{a.country}<br />{a.phone}</p>{o.note && <p className="mt-3 text-slate-600"><span className="font-semibold">Note:</span> {o.note}</p>}</section>
           <section className="rounded-2xl border border-slate-200 bg-white p-5 text-sm"><h3 className="font-bold">Totals</h3>
-            <dl className="mt-2 space-y-1.5"><div className="flex justify-between"><dt className="text-slate-500">Items</dt><dd>{formatCents(o.subtotalCents, o.currency)}</dd></div><div className="flex justify-between"><dt className="text-slate-500">Delivery</dt><dd>{formatCents(o.shippingCents, o.currency)}</dd></div><div className="flex justify-between border-t border-slate-100 pt-2 text-base font-extrabold"><dt>Total</dt><dd>{formatCents(o.totalCents, o.currency)}</dd></div></dl></section>
+            <dl className="mt-2 space-y-1.5"><div className="flex justify-between"><dt className="text-slate-500">Items</dt><dd>{formatCents(o.subtotalCents, o.currency)}</dd></div><div className="flex justify-between"><dt className="text-slate-500">Delivery</dt><dd>{formatCents(o.shippingCents, o.currency)}</dd></div>{o.discountCents > 0 && <div className="flex justify-between"><dt className="text-slate-500">Coupon {o.couponCode}</dt><dd>-{formatCents(o.discountCents, o.currency)}</dd></div>}<div className="flex justify-between border-t border-slate-100 pt-2 text-base font-extrabold"><dt>Total</dt><dd>{formatCents(o.totalCents, o.currency)}</dd></div></dl></section>
         </aside>
       </div>
       {cancelFor && (

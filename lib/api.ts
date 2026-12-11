@@ -102,23 +102,44 @@ export type Settings = {
   registrations: { customers: boolean; vendors: boolean };
   notifications: { adminEmails: string[] };
   checkout: { shippingCents: number; freeOverCents: number | null };
+  returns: { windowDays: number };
 };
 export type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered" | "cancelled";
 export type OrderRow = { id: string; number: string; createdAt: string; totalCents: number; currency: string; customerName: string; customerEmail: string; parts: { seller: string; status: OrderStatus }[] };
 export type OrderItem = { id: string; name: string; label: string; imageUrl: string | null; unitPriceCents: number; quantity: number; lineTotalCents: number };
 export type OrderFull = {
-  id: string; number: string; currency: string; subtotalCents: number; shippingCents: number; totalCents: number; createdAt: string; note: string | null; paymentMethod: string;
+  id: string; number: string; currency: string; guest: boolean; discountCents: number; couponCode: string | null; subtotalCents: number; shippingCents: number; totalCents: number; createdAt: string; note: string | null; paymentMethod: string;
   contact: { name: string; email: string; phone: string };
   shipTo: { recipient: string; phone: string; line1: string; line2: string | null; city: string; region: string | null; postalCode: string | null; country: string };
   sellerOrders: { id: string; status: OrderStatus; subtotalCents: number; shippingCents: number; totalCents: number; seller: { id: string; name: string }; cancelledBy: string | null; cancelReason: string | null; items: OrderItem[]; carrier: string | null; trackingRef: string | null; commissionBps?: number; commissionCents?: number | null; timeline: { status: OrderStatus; by: string | null; note: string | null; at: string }[] }[];
 };
 
-export type LedgerEntry = { id: number; kind: "commission" | "payment_in" | "payment_out" | "adjustment"; amountCents: number; note: string | null; reference: string | null; orderNumber: string | null; createdAt: string };
+export type LedgerEntry = { id: number; kind: "commission" | "payment_in" | "payment_out" | "adjustment" | "coupon" | "return"; amountCents: number; note: string | null; reference: string | null; orderNumber: string | null; createdAt: string };
 export type FinanceRow = { id: string; name: string; status: SellerStatus; commissionPercent: number; balanceCents: number; commissionCents: number; salesCents: number; deliveredOrders: number };
 export type FinanceSummary = { deliveredOrders: number; salesCents: number; commissionCents: number; netCents: number; openOrders: number; openValueCents: number; balanceCents: number };
 export type EntryInput = { kind: "payment_in" | "payment_out" | "adjustment"; amountCents: number; note?: string | null; reference?: string | null };
 
+export type Coupon = {
+  id: string; code: string; description: string | null; kind: "percent" | "fixed"; value: number; minSubtotalCents: number; maxDiscountCents: number | null; maxUses: number | null; usedCount: number;
+  oncePerCustomer: boolean; startsAt: string | null; expiresAt: string | null; active: boolean; createdAt: string;
+};
+export type CouponInput = Omit<Coupon, "id" | "usedCount" | "createdAt">;
+export type ReturnStatus = "requested" | "approved" | "rejected" | "received" | "refunded";
+export type ReturnRow = {
+  id: string; status: ReturnStatus; reasonLabel: string; details: string | null; refundCents: number; responseNote: string | null; createdAt: string; currency: string; orderNumber: string; customerName: string; sellerName: string;
+  items: { orderItemId: string; name: string; label: string; quantity: number }[];
+};
+export type ReviewRow = { id: string; productName: string; sellerName: string; orderNumber: string; author: string; rating: number; title: string | null; body: string | null; status: "published" | "hidden"; reply: string | null; createdAt: string };
+
 export const adminApi = {
+  coupons: async () => (await request<{ data: Coupon[] }>("/coupons")).data,
+  createCoupon: async (b: CouponInput) => (await request<{ data: Coupon }>("/coupons", send("POST", b))).data,
+  updateCoupon: async (id: string, b: Partial<CouponInput>) => (await request<{ data: Coupon }>(`/coupons/${id}`, send("PATCH", b))).data,
+  deleteCoupon: (id: string) => request(`/coupons/${id}`, send("DELETE")),
+  returns: (status = "", page = 1) => request<{ data: ReturnRow[]; total: number; page: number; pages: number }>(`/returns?page=${page}${status ? `&status=${status}` : ""}`),
+  returnAction: (id: string, b: { action: "approve" | "reject" | "receive" | "refund"; note?: string | null }) => request(`/returns/${id}/transition`, send("POST", b)),
+  reviews: (status = "", page = 1) => request<{ data: ReviewRow[]; total: number; page: number; pages: number }>(`/reviews?page=${page}${status ? `&status=${status}` : ""}`),
+  setReviewStatus: (id: string, status: "published" | "hidden") => request(`/reviews/${id}/status`, send("POST", { status })),
   cancelSellerOrder: async (orderId: string, sellerOrderId: string, reason: string) => (await request<{ data: OrderFull }>(`/orders/${orderId}/seller-orders/${sellerOrderId}/cancel`, send("POST", { reason }))).data,
   finance: () => request<{ data: FinanceRow[]; totals: { commissionCents: number; salesCents: number; owedToUsCents: number; weOweCents: number } }>("/finance"),
   financeSeller: (id: string, page = 1) => request<{ seller: { id: string; name: string; status: SellerStatus; commissionPercent: number; payoutDetails: string | null; contactEmail: string }; summary: FinanceSummary; entries: LedgerEntry[]; total: number; page: number; pages: number }>(`/finance/${id}?page=${page}`),
