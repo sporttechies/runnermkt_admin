@@ -44,8 +44,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside className={`fixed inset-y-0 left-0 z-50 flex w-[250px] max-w-[85vw] flex-col border-r border-slate-200 bg-[#102331] text-white transition-transform duration-200 lg:translate-x-0 ${open ? "translate-x-0 shadow-2xl" : "-translate-x-full"}`}>
         <div className="flex h-[72px] items-center justify-between border-b border-white/10 px-6">
           <Link href="/" className="leading-tight">
-            <span className="block text-lg font-extrabold tracking-tight">RunnerMKT</span>
-            <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-[#d0ee27]">Admin console</span>
+            <span className="inline-block rounded-lg bg-white px-2.5 py-1.5">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/logo.png" alt="RunnerMKT" className="block h-6 w-auto" /></span>
+            <span className="mt-1 block text-[10px] font-bold uppercase tracking-[0.16em] text-[#d0ee27]">Admin console</span>
           </Link>
           <button onClick={() => setOpen(false)} className="rounded-lg p-2 text-white/60 hover:bg-white/10 lg:hidden" aria-label="Close menu"><X className="size-5" /></button>
         </div>
