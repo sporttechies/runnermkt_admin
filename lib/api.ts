@@ -88,6 +88,8 @@ export type Product = {
 export type ProductRow = Omit<Product, "variants" | "images"> & { imageUrl: string | null; variantCount: number; stockTotal: number };
 export type ReviewAction = "publish" | "send_back" | "unpublish";
 export type Category = { id: string; slug: string; name: string; description: string | null; imageUrl: string | null; sortOrder: number; active: boolean; productCount: number };
+export type Brand = { id: string; slug: string; name: string; imageUrl: string | null; sortOrder: number; active: boolean; productCount: number };
+export type BrandInput = { name: string; sortOrder: number; active: boolean; imageDataUrl?: string; removeImage?: boolean };
 export type CategoryInput = { name: string; description: string | null; sortOrder: number; active: boolean; imageDataUrl?: string; removeImage?: boolean };
 
 export type AuditEntry = {
@@ -181,6 +183,10 @@ export const adminApi = {
   createCategory: async (b: CategoryInput) => (await request<{ data: Category }>("/categories", send("POST", b))).data,
   updateCategory: async (id: string, b: Partial<CategoryInput>) => (await request<{ data: Category }>(`/categories/${id}`, send("PATCH", b))).data,
   deleteCategory: (id: string) => request(`/categories/${id}`, send("DELETE")),
+  brands: async () => (await request<{ data: Brand[] }>("/brands")).data,
+  createBrand: async (b: BrandInput) => (await request<{ data: Brand }>("/brands", send("POST", b))).data,
+  updateBrand: async (id: string, b: Partial<BrandInput>) => (await request<{ data: Brand }>(`/brands/${id}`, send("PATCH", b))).data,
+  deleteBrand: (id: string) => request(`/brands/${id}`, send("DELETE")),
   products: (p: { status?: string; seller?: string; category?: string; q?: string; limit?: number; offset?: number } = {}) =>
     request<{ data: ProductRow[]; total: number; counts: Partial<Record<ProductStatus, number>> }>(`/products${qs(p)}`),
   product: async (id: string) => (await request<{ data: Product }>(`/products/${id}`)).data,
