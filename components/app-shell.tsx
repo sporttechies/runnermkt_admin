@@ -3,7 +3,7 @@
 import { ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { KeyRound, LayoutDashboard, LogOut, Package, ShoppingBag, Wallet, Store, Tags, Menu, ScrollText, Settings, ShieldCheck, Users, X, type LucideIcon, RotateCcw, Star, TicketPercent, CreditCard } from "lucide-react";
+import { KeyRound, LayoutDashboard, LogOut, Package, ShoppingBag, Wallet, Store, Tags, Menu, ScrollText, Settings, ShieldCheck, Users, X, type LucideIcon, RotateCcw, Star, TicketPercent, CreditCard, MapPin } from "lucide-react";
 import { adminApi, signOut, type Me } from "@/lib/api";
 
 const NAV: { label: string; href: string; icon: LucideIcon; title: string; owner?: boolean }[] = [
@@ -11,6 +11,7 @@ const NAV: { label: string; href: string; icon: LucideIcon; title: string; owner
   { label: "Sellers", href: "/sellers", icon: Store, title: "Sellers" },
   { label: "Orders", href: "/orders", icon: ShoppingBag, title: "Orders" },
   { label: "Payments", href: "/payments", icon: CreditCard, title: "Payments" },
+  { label: "Delivery points", href: "/delivery", icon: MapPin, title: "Delivery points" },
   { label: "Returns", href: "/returns", icon: RotateCcw, title: "Returns" },
   { label: "Coupons", href: "/coupons", icon: TicketPercent, title: "Coupons" },
   { label: "Reviews", href: "/reviews", icon: Star, title: "Review moderation" },

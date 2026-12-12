@@ -101,7 +101,6 @@ export type Settings = {
   announcement: { enabled: boolean; level: "info" | "warning" | "critical"; message: string };
   registrations: { customers: boolean; vendors: boolean };
   notifications: { adminEmails: string[] };
-  checkout: { shippingCents: number; freeOverCents: number | null };
   returns: { windowDays: number };
   payments: PaymentSettings;
 };
@@ -111,14 +110,18 @@ export type PaymentSettings = {
 };
 export type PaymentRow = { id: string; kind: "charge" | "refund"; method: string; status: "pending" | "paid" | "failed" | "cancelled"; amountCents: number; phone: string | null; receipt: string | null; failure: string | null; createdAt: string; paidAt: string | null; orderId: string; orderNumber: string; currency: string; customerName: string };
 export type AwaitingRow = { orderId: string; orderNumber: string; currency: string; customerName: string; method: "mpesa" | "paystack" | "invoice"; createdAt: string; invoiceNumber: string | null; dueAt: string | null; customerReference: string | null; reportedAt: string | null; dueCents: number };
-export type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered" | "cancelled";
-export type OrderRow = { id: string; number: string; paymentMethod: string; paymentStatus: string; createdAt: string; totalCents: number; currency: string; customerName: string; customerEmail: string; parts: { seller: string; status: OrderStatus }[] };
+export type OrderStatus = "pending" | "confirmed" | "received" | "packed" | "out_for_delivery" | "delivered" | "cancelled";
+export type StepAction = "receive" | "pack" | "dispatch" | "deliver";
+export type DeliveryPoint = { id: string; name: string; type: "camp" | "center" | "pickup"; feeCents: number; estimatedDays: string | null; description: string | null; active: boolean; sortOrder: number; orders: number };
+export type DeliveryPointInput = { name: string; type: DeliveryPoint["type"]; feeCents: number; estimatedDays: string | null; description: string | null; active: boolean; sortOrder: number };
+export type OrderRow = { id: string; number: string; paymentMethod: string; paymentStatus: string; createdAt: string; totalCents: number; currency: string; customerName: string; customerEmail: string; deliveryPoint: string | null; parts: { seller: string; status: OrderStatus }[] };
 export type OrderItem = { id: string; name: string; label: string; imageUrl: string | null; unitPriceCents: number; quantity: number; lineTotalCents: number };
 export type OrderFull = {
   id: string; number: string; currency: string; guest: boolean; paymentMethod: "cod" | "mpesa" | "paystack" | "invoice"; paymentStatus: "paid" | "unpaid"; paidAt: string | null; refundedCents: number; refundDueCents: number; payments: PaymentRow[]; invoice: { number: string; dueAt: string; customerReference: string | null; reportedAt: string | null } | null; discountCents: number; couponCode: string | null; subtotalCents: number; shippingCents: number; totalCents: number; createdAt: string; note: string | null;
   contact: { name: string; email: string; phone: string };
   shipTo: { recipient: string; phone: string; line1: string; line2: string | null; city: string; region: string | null; postalCode: string | null; country: string };
-  sellerOrders: { id: string; status: OrderStatus; subtotalCents: number; shippingCents: number; totalCents: number; seller: { id: string; name: string }; cancelledBy: string | null; cancelReason: string | null; items: OrderItem[]; carrier: string | null; trackingRef: string | null; commissionBps?: number; commissionCents?: number | null; timeline: { status: OrderStatus; by: string | null; note: string | null; at: string }[] }[];
+  deliveryPoint: { id: string | null; name: string | null; type: "camp" | "center" | "pickup" | null };
+  sellerOrders: { id: string; status: OrderStatus; receivedAt?: string | null; packedAt?: string | null; subtotalCents: number; shippingCents: number; totalCents: number; seller: { id: string; name: string }; cancelledBy: string | null; cancelReason: string | null; items: OrderItem[]; commissionBps?: number; commissionCents?: number | null; timeline: { status: OrderStatus; by: string | null; note: string | null; at: string }[] }[];
 };
 
 export type LedgerEntry = { id: number; kind: "commission" | "payment_in" | "payment_out" | "adjustment" | "coupon" | "return" | "sale"; amountCents: number; note: string | null; reference: string | null; orderNumber: string | null; createdAt: string };
@@ -152,6 +155,12 @@ export const adminApi = {
   returnAction: (id: string, b: { action: "approve" | "reject" | "receive" | "refund"; note?: string | null }) => request(`/returns/${id}/transition`, send("POST", b)),
   reviews: (status = "", page = 1) => request<{ data: ReviewRow[]; total: number; page: number; pages: number }>(`/reviews?page=${page}${status ? `&status=${status}` : ""}`),
   setReviewStatus: (id: string, status: "published" | "hidden") => request(`/reviews/${id}/status`, send("POST", { status })),
+  deliveryPoints: async () => (await request<{ data: DeliveryPoint[] }>("/delivery-points")).data,
+  createDeliveryPoint: async (b: DeliveryPointInput) => (await request<{ data: DeliveryPoint }>("/delivery-points", send("POST", b))).data,
+  updateDeliveryPoint: async (id: string, b: DeliveryPointInput) => (await request<{ data: DeliveryPoint }>(`/delivery-points/${id}`, send("PUT", b))).data,
+  deleteDeliveryPoint: (id: string) => request(`/delivery-points/${id}`, send("DELETE")),
+  stepOrder: async (orderId: string, sellerOrderId: string, action: StepAction) => (await request<{ data: OrderFull }>(`/orders/${orderId}/seller-orders/${sellerOrderId}/step`, send("POST", { action }))).data,
+  stepOrderAll: async (orderId: string, action: StepAction) => (await request<{ data: OrderFull }>(`/orders/${orderId}/step`, send("POST", { action }))).data,
   cancelSellerOrder: async (orderId: string, sellerOrderId: string, reason: string) => (await request<{ data: OrderFull }>(`/orders/${orderId}/seller-orders/${sellerOrderId}/cancel`, send("POST", { reason }))).data,
   finance: () => request<{ data: FinanceRow[]; totals: { commissionCents: number; salesCents: number; owedToUsCents: number; weOweCents: number } }>("/finance"),
   financeSeller: (id: string, page = 1) => request<{ seller: { id: string; name: string; status: SellerStatus; commissionPercent: number; payoutDetails: string | null; contactEmail: string }; summary: FinanceSummary; entries: LedgerEntry[]; total: number; page: number; pages: number }>(`/finance/${id}?page=${page}`),

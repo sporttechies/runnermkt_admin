@@ -9,7 +9,7 @@ import { ErrorNote, errMsg } from "@/components/modal";
 import { formatCents, formatDateTime } from "@/lib/format";
 import { ORDER_LABEL, ORDER_STYLE } from "@/lib/orders";
 
-const TABS: OrderStatus[] = ["pending", "confirmed", "shipped", "delivered", "cancelled"];
+const TABS: OrderStatus[] = ["pending", "confirmed", "received", "packed", "out_for_delivery", "delivered", "cancelled"];
 
 function List() {
   const router = useRouter();
@@ -50,13 +50,14 @@ function List() {
       <ErrorNote message={error} />
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="app-scroll overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Order</th><th className="px-4 py-3">Customer</th><th className="px-4 py-3">Sellers</th><th className="px-4 py-3">Total</th></tr></thead>
+          <table className="w-full min-w-[860px] text-left text-sm">
+            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Order</th><th className="px-4 py-3">Customer</th><th className="px-4 py-3">Deliver to</th><th className="px-4 py-3">Sellers</th><th className="px-4 py-3">Total</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {(rows ?? []).map((o) => (
                 <tr key={o.id} className="hover:bg-slate-50/60">
                   <td className="px-4 py-3"><Link href={`/orders/${o.id}`} className="font-semibold text-[#007cc2] hover:underline">{o.number}</Link><span className="block text-xs text-slate-500">{formatDateTime(o.createdAt)}</span></td>
                   <td className="px-4 py-3">{o.customerName}<span className="block text-xs text-slate-500">{o.customerEmail}</span></td>
+                  <td className="px-4 py-3 text-slate-600">{o.deliveryPoint ?? "-"}</td>
                   <td className="px-4 py-3"><ul className="space-y-1">{o.parts.map((p, i) => <li key={i} className="flex items-center gap-2"><span>{p.seller}</span><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${ORDER_STYLE[p.status]}`}>{ORDER_LABEL[p.status]}</span></li>)}</ul></td>
                   <td className="px-4 py-3 font-semibold">{formatCents(o.totalCents, o.currency)}</td>
                 </tr>

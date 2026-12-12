@@ -8,7 +8,7 @@ import { ErrorNote, Notice, errMsg, inputCls, primaryBtn } from "@/components/mo
 import { formatCents, formatDateTime } from "@/lib/format";
 
 type Data = Awaited<ReturnType<typeof adminApi.financeSeller>>;
-const KIND: Record<LedgerEntry["kind"], string> = { commission: "Commission", payment_in: "Seller paid us", payment_out: "We paid seller", adjustment: "Adjustment", coupon: "Coupon (RunnerMKT pays)", return: "Return adjustment", sale: "Paid-online sale (we owe seller)" };
+const KIND: Record<LedgerEntry["kind"], string> = { commission: "Commission", payment_in: "Seller paid us", payment_out: "We paid seller", adjustment: "Adjustment", coupon: "Coupon (RunnerMKT pays)", return: "Return adjustment", sale: "Delivered order (we owe seller)" };
 
 export default function SellerFinancePage() {
   const { id } = useParams<{ id: string }>();
@@ -18,7 +18,7 @@ export default function SellerFinancePage() {
   const [formError, setFormError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [kind, setKind] = useState<EntryInput["kind"]>("payment_in");
+  const [kind, setKind] = useState<EntryInput["kind"]>("payment_out");
 
   const load = useCallback(() => adminApi.financeSeller(id, page).then(setD).catch((e) => setError(errMsg(e))), [id, page]);
   useEffect(() => { load(); }, [load]);
@@ -46,7 +46,7 @@ export default function SellerFinancePage() {
         <p className="text-sm text-slate-500">Commission rate {d.seller.commissionPercent}% · <Link href={`/sellers/${d.seller.id}`} className="font-semibold text-[#007cc2] hover:underline">Seller profile</Link></p></div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className={`rounded-2xl border bg-white p-5 ${s.balanceCents < 0 ? "border-[#f1dfae]" : "border-slate-200"}`}><p className="text-sm text-slate-500">Balance</p><p className="mt-1 text-2xl font-bold">{s.balanceCents === 0 ? "Settled" : formatCents(Math.abs(s.balanceCents), cur)}</p><p className="text-xs text-slate-500">{s.balanceCents < 0 ? "Seller owes us" : s.balanceCents > 0 ? "We owe the seller" : ""}</p></div>
+        <div className={`rounded-2xl border bg-white p-5 ${s.balanceCents > 0 ? "border-[#f1dfae]" : "border-slate-200"}`}><p className="text-sm text-slate-500">Balance</p><p className="mt-1 text-2xl font-bold">{s.balanceCents === 0 ? "Settled" : formatCents(Math.abs(s.balanceCents), cur)}</p><p className="text-xs text-slate-500">{s.balanceCents < 0 ? "Seller owes us" : s.balanceCents > 0 ? "We owe the seller" : ""}</p></div>
         {[["Delivered orders", String(s.deliveredOrders)], ["Sales (items)", formatCents(s.salesCents, cur)], ["Commission", formatCents(s.commissionCents, cur)]].map(([l, v]) => <div key={l} className="rounded-2xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">{l}</p><p className="mt-1 text-2xl font-bold">{v}</p></div>)}
       </div>
 
@@ -65,13 +65,13 @@ export default function SellerFinancePage() {
 
         <aside className="space-y-5">
           <form onSubmit={submit} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
-            <h3 className="font-bold">Record money</h3>
+            <h3 className="font-bold">Record a payout</h3>
             <label className="block text-sm font-semibold">What happened
               <select value={kind} onChange={(e) => setKind(e.target.value as EntryInput["kind"])} className={inputCls}>
-                <option value="payment_in">The seller paid us</option><option value="payment_out">We paid the seller</option><option value="adjustment">Correction (adjustment)</option>
+                <option value="payment_out">We paid the seller</option><option value="payment_in">The seller paid us (rare)</option><option value="adjustment">Correction (adjustment)</option>
               </select>
             </label>
-            <label className="block text-sm font-semibold">Amount (KES){kind === "adjustment" && <span className="font-normal text-slate-500"> · use - if the seller now owes more</span>}<input name="amount" inputMode="decimal" required className={inputCls} /></label>
+            <label className="block text-sm font-semibold">Amount (KES){kind === "adjustment" && <span className="font-normal text-slate-500"> · use - to reduce what we owe the seller</span>}<input name="amount" inputMode="decimal" required className={inputCls} /></label>
             <label className="block text-sm font-semibold">Reference <span className="font-normal text-slate-400">(M-Pesa code, bank ref)</span><input name="reference" maxLength={80} className={inputCls} /></label>
             <label className="block text-sm font-semibold">Note{kind === "adjustment" && <span className="text-red-600"> *</span>}<input name="note" maxLength={300} required={kind === "adjustment"} className={inputCls} /></label>
             <ErrorNote message={formError} /><Notice message={notice} />

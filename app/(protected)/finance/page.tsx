@@ -15,9 +15,9 @@ export default function FinancePage() {
   const t = d.totals, cur = "KES";
   return (
     <div className="space-y-6">
-      <p className="max-w-3xl text-sm text-slate-600">Orders are paid on delivery, so sellers keep the cash and owe RunnerMKT its commission. Record each payment you receive on the seller&apos;s page.</p>
+      <p className="max-w-3xl text-sm text-slate-600">RunnerMKT collects every payment, cash on delivery included, and owes each seller their items less commission. Record each payout you make on the seller&apos;s page.</p>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {[["Sellers owe us", formatCents(t.owedToUsCents, cur), t.owedToUsCents > 0], ["We owe sellers", formatCents(t.weOweCents, cur), false], ["Commission earned", formatCents(t.commissionCents, cur), false], ["Delivered sales (items)", formatCents(t.salesCents, cur), false]].map(([l, v, hot]) => (
+        {[["We owe sellers", formatCents(t.weOweCents, cur), t.weOweCents > 0], ["Sellers owe us", formatCents(t.owedToUsCents, cur), false], ["Commission earned", formatCents(t.commissionCents, cur), false], ["Delivered sales (items)", formatCents(t.salesCents, cur), false]].map(([l, v, hot]) => (
           <div key={l as string} className={`rounded-2xl border bg-white p-5 ${hot ? "border-[#f1dfae]" : "border-slate-200"}`}><p className="text-sm text-slate-500">{l as string}</p><p className="mt-1 text-2xl font-bold">{v as string}</p></div>
         ))}
       </div>
@@ -33,7 +33,7 @@ export default function FinancePage() {
                   <td className="px-4 py-3">{r.deliveredOrders}</td>
                   <td className="px-4 py-3">{formatCents(r.salesCents, cur)}</td>
                   <td className="px-4 py-3">{formatCents(r.commissionCents, cur)}</td>
-                  <td className={`px-4 py-3 text-right font-semibold ${r.balanceCents < 0 ? "text-red-600" : r.balanceCents > 0 ? "text-[#17633e]" : "text-slate-500"}`}>{r.balanceCents === 0 ? "Settled" : r.balanceCents < 0 ? `Owes ${formatCents(-r.balanceCents, cur)}` : `We owe ${formatCents(r.balanceCents, cur)}`}</td>
+                  <td className={`px-4 py-3 text-right font-semibold ${r.balanceCents < 0 ? "text-red-600" : r.balanceCents > 0 ? "text-[#17633e]" : "text-slate-500"}`}>{r.balanceCents === 0 ? "Settled" : r.balanceCents < 0 ? `Seller owes us ${formatCents(-r.balanceCents, cur)}` : `We owe the seller ${formatCents(r.balanceCents, cur)}`}</td>
                 </tr>
               ))}
             </tbody>
