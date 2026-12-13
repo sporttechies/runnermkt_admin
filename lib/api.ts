@@ -88,6 +88,15 @@ export type Product = {
 export type ProductRow = Omit<Product, "variants" | "images"> & { imageUrl: string | null; variantCount: number; stockTotal: number };
 export type ReviewAction = "publish" | "send_back" | "unpublish";
 export type Category = { id: string; slug: string; name: string; description: string | null; imageUrl: string | null; sortOrder: number; active: boolean; productCount: number };
+export type CustomStatus = "new" | "contacted" | "with_seller" | "quoted" | "confirmed" | "in_progress" | "ready" | "completed" | "cancelled";
+export type CustomRequest = {
+  sellerQuote: { priceCents: number; days: number; quotedAt: string | null } | null;
+  id: string; number: string; status: CustomStatus; statusLabel: string; itemType: string; itemLabel: string; quantity: number; description: string;
+  imageUrl: string | null; estimatedDays: number; priceCents: number | null; message: string | null; createdAt: string; updatedAt: string;
+  contact: { name: string; email: string; phone: string; country: string | null }; language: string | null; englishBrief: string | null;
+  adminNote: string | null; sellerNote: string | null; seller: { id: string; name: string } | null; assignedAt: string | null;
+};
+export type CustomPatch = { englishBrief?: string | null; adminNote?: string | null; priceCents?: number | null; estimatedDays?: number; sellerId?: string | null };
 export type Brand = { id: string; slug: string; name: string; imageUrl: string | null; sortOrder: number; active: boolean; productCount: number };
 export type BrandInput = { name: string; sortOrder: number; active: boolean; imageDataUrl?: string; removeImage?: boolean };
 export type CategoryInput = { name: string; description: string | null; sortOrder: number; active: boolean; imageDataUrl?: string; removeImage?: boolean };
@@ -174,6 +183,11 @@ export const adminApi = {
   changePassword: (currentPassword: string, newPassword: string) => request<{ token: string }>("/password", send("POST", { currentPassword, newPassword }), "/api/auth"),
   overview: async () => (await request<{ data: Overview }>("/overview")).data,
 
+  customRequests: (p: { status?: string; q?: string } = {}) => request<{ data: CustomRequest[]; counts: Partial<Record<CustomStatus, number>> }>(`/custom-requests${qs(p)}`),
+  customRequestSellers: async () => (await request<{ data: { id: string; name: string }[] }>("/custom-requests/sellers")).data,
+  customRequest: async (id: string) => (await request<{ data: CustomRequest }>(`/custom-requests/${id}`)).data,
+  updateCustomRequest: async (id: string, b: CustomPatch) => (await request<{ data: CustomRequest }>(`/custom-requests/${id}`, send("PATCH", b))).data,
+  setCustomRequestStatus: async (id: string, b: { status: CustomStatus; message?: string }) => (await request<{ data: CustomRequest }>(`/custom-requests/${id}/status`, send("POST", b))).data,
   sellers: (p: { status?: string; q?: string } = {}) => request<{ data: Seller[]; counts: Partial<Record<SellerStatus, number>> }>(`/sellers${qs(p)}`),
   seller: async (id: string) => (await request<{ data: Seller }>(`/sellers/${id}`)).data,
   updateSeller: async (id: string, b: Partial<{ adminNotes: string | null; commissionPercent: number; payoutDetails: string | null }>) => (await request<{ data: Seller }>(`/sellers/${id}`, send("PATCH", b))).data,
