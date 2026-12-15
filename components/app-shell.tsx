@@ -3,7 +3,7 @@
 import { ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { KeyRound, LayoutDashboard, LogOut, Package, ShoppingBag, Wallet, Store, Tags, Menu, ScrollText, Settings, ShieldCheck, Users, X, type LucideIcon, RotateCcw, Star, TicketPercent, CreditCard, MapPin, BadgeCheck, Gem } from "lucide-react";
+import { KeyRound, LayoutDashboard, LogOut, Package, ShoppingBag, Wallet, Store, Tags, Menu, ScrollText, Settings, ShieldCheck, Users, X, type LucideIcon, Bike, RotateCcw, Star, TicketPercent, CreditCard, MapPin, BadgeCheck, Gem } from "lucide-react";
 import { adminApi, signOut, type Me } from "@/lib/api";
 
 const NAV: { label: string; href: string; icon: LucideIcon; title: string; owner?: boolean }[] = [
@@ -12,6 +12,7 @@ const NAV: { label: string; href: string; icon: LucideIcon; title: string; owner
   { label: "Orders", href: "/orders", icon: ShoppingBag, title: "Orders" },
   { label: "Custom requests", href: "/custom", icon: Gem, title: "Custom requests" },
   { label: "Payments", href: "/payments", icon: CreditCard, title: "Payments" },
+  { label: "Delivery riders", href: "/riders", icon: Bike, title: "Delivery riders" },
   { label: "Delivery points", href: "/delivery", icon: MapPin, title: "Delivery points" },
   { label: "Returns", href: "/returns", icon: RotateCcw, title: "Returns" },
   { label: "Coupons", href: "/coupons", icon: TicketPercent, title: "Coupons" },

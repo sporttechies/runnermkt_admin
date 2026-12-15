@@ -22,7 +22,13 @@ export default function DeliveryPage() {
     if (!Number.isFinite(fee) || fee < 0) return setFormError("Enter the fee as a number, for example 100.");
     const sort = Number(f.get("sort") || 0);
     if (!Number.isInteger(sort) || sort < 0) return setFormError("Order must be a whole number, 0 or more.");
-    const body = { name: String(f.get("name") || "").trim(), type: f.get("type") as DeliveryPoint["type"], feeCents: Math.round(fee * 100), estimatedDays: s("days"), description: s("description"), active: f.get("active") === "on", sortOrder: sort };
+    const loc = String(f.get("location") || "").trim(); let latitude: number | null = null, longitude: number | null = null;
+    if (loc) {
+      const m = /^\s*(-?\d{1,2}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/.exec(loc);
+      if (!m || Math.abs(Number(m[1])) > 90 || Math.abs(Number(m[2])) > 180) return setFormError("Paste the location as two numbers, for example 0.6726, 35.5084 (right-click the place in Google Maps and tap the numbers to copy).");
+      latitude = Number(m[1]); longitude = Number(m[2]);
+    }
+    const body = { latitude, longitude, name: String(f.get("name") || "").trim(), type: f.get("type") as DeliveryPoint["type"], feeCents: Math.round(fee * 100), estimatedDays: s("days"), description: s("description"), active: f.get("active") === "on", sortOrder: sort };
     setBusy(true); setFormError("");
     try {
       if (edit === "new") await adminApi.createDeliveryPoint(body); else if (edit) await adminApi.updateDeliveryPoint(edit.id, body);
@@ -32,7 +38,7 @@ export default function DeliveryPage() {
   }
   async function toggle(p: DeliveryPoint) {
     setError("");
-    try { await adminApi.updateDeliveryPoint(p.id, { name: p.name, type: p.type, feeCents: p.feeCents, estimatedDays: p.estimatedDays, description: p.description, active: !p.active, sortOrder: p.sortOrder }); await load(); } catch (x) { setError(errMsg(x)); }
+    try { await adminApi.updateDeliveryPoint(p.id, { name: p.name, type: p.type, feeCents: p.feeCents, estimatedDays: p.estimatedDays, description: p.description, latitude: p.latitude, longitude: p.longitude, active: !p.active, sortOrder: p.sortOrder }); await load(); } catch (x) { setError(errMsg(x)); }
   }
   async function remove() {
     if (!del) return;
@@ -82,6 +88,9 @@ export default function DeliveryPage() {
               <label className="block text-sm font-semibold">Order in list<input name="sort" inputMode="numeric" defaultValue={p?.sortOrder ?? 0} className={inputCls} /></label>
             </div>
             <label className="block text-sm font-semibold">Description <span className="font-normal text-slate-400">(e.g. the pickup station&apos;s address)</span><input name="description" maxLength={200} defaultValue={p?.description ?? ""} className={inputCls} /></label>
+            <label className="block text-sm font-semibold">Map location <span className="font-normal text-slate-400">(optional; lets customers get directions)</span>
+              <input name="location" defaultValue={p?.latitude != null && p?.longitude != null ? `${p.latitude}, ${p.longitude}` : ""} placeholder="0.6726, 35.5084" className={inputCls} />
+              <span className="mt-1 block text-xs font-normal text-slate-500">In Google Maps, right-click the exact spot, click the two numbers at the top of the menu to copy them, then paste here. Without it, directions search for the place by its name.</span></label>
             <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="active" defaultChecked={p?.active ?? true} className="size-4 accent-[#007cc2]" />Available at checkout</label>
             <ErrorNote message={formError} />
             <div className="flex justify-end gap-2"><button type="button" onClick={() => setEdit(null)} className={ghostBtn}>Cancel</button><button disabled={busy} className={primaryBtn}>{busy ? "Saving…" : "Save"}</button></div>
