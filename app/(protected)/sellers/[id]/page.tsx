@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { adminApi, type Seller, type SellerAction } from "@/lib/api";
 import { ErrorNote, Modal, Notice, areaCls, dangerBtn, errMsg, ghostBtn, inputCls, primaryBtn } from "@/components/modal";
+import { VerificationPanel } from "@/components/verification-panel";
 import { formatDateTime, timeAgo } from "@/lib/format";
 import { STATUS_LABEL, STATUS_STYLE } from "@/lib/sellers";
 
@@ -37,7 +38,7 @@ export default function SellerPage() {
     const f = new FormData(e.currentTarget);
     setBusy(true); setError(""); setNotice("");
     try {
-      const next = await adminApi.updateSeller(id, { commissionPercent: Number(f.get("commission")), adminNotes: String(f.get("notes") || "").trim() || null });
+      const next = await adminApi.updateSeller(id, { commissionPercent: Number(f.get("commission")), isOfficial: f.get("official") === "on", adminNotes: String(f.get("notes") || "").trim() || null });
       setS(next); setNotice("Saved.");
     } catch (err) { setError(errMsg(err)); } finally { setBusy(false); }
   }
@@ -75,10 +76,16 @@ export default function SellerPage() {
         </dl>
       </section>
 
+      <VerificationPanel sellerId={id} onChange={load} />
+
       <form onSubmit={saveDetails} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
         <h3 className="font-bold">Terms and notes</h3>
         <label className="block text-sm font-semibold">Commission (%)<span className="ml-1 font-normal text-slate-500">taken from each sale</span>
           <input name="commission" type="number" min={0} max={100} step="0.1" required defaultValue={s.commissionPercent} className={`${inputCls} max-w-[160px]`} />
+        </label>
+        <label className="flex items-start gap-3 rounded-xl bg-blue-50/60 p-3 text-sm">
+          <input name="official" type="checkbox" defaultChecked={s.isOfficial} className="mt-0.5 size-4" />
+          <span><span className="font-semibold">Official store</span><span className="block text-slate-600">Verified brand shop (for example Adidas or Nike). Shoppers see an &quot;Official store&quot; badge on its products and shop page.</span></span>
         </label>
         <label className="block text-sm font-semibold">Internal notes <span className="font-normal text-slate-500">(the seller never sees these)</span>
           <textarea name="notes" rows={3} defaultValue={s.adminNotes ?? ""} className={areaCls} />

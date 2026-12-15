@@ -73,9 +73,11 @@ export type SellerStatus = "pending" | "approved" | "suspended" | "rejected";
 export type Seller = {
   id: string; slug: string; name: string; description: string | null; contactName: string; contactEmail: string; contactPhone: string | null;
   country: string | null; city: string | null; address: string | null; websiteUrl: string | null; payoutDetails: string | null;
-  status: SellerStatus; commissionPercent: number; reviewNote: string | null; adminNotes: string | null; approvedAt: string | null; createdAt: string;
+  status: SellerStatus; isOfficial: boolean; isVerified: boolean; commissionPercent: number; reviewNote: string | null; adminNotes: string | null; approvedAt: string | null; createdAt: string;
   accountStatus: "active" | "disabled"; emailVerified: boolean; lastLoginAt: string | null;
 };
+export type VerifyDoc = { kind: "business_certificate" | "kra_pin"; label: string; status: "missing" | "submitted" | "accepted" | "rejected"; filename?: string; note?: string | null; submittedAt?: string };
+export type Verification = { verified: boolean; verifiedAt: string | null; documents: VerifyDoc[] };
 export type SellerAction = "approve" | "reject" | "suspend" | "reinstate";
 
 export type ProductStatus = "draft" | "pending_review" | "published" | "archived";
@@ -117,7 +119,7 @@ export type Settings = {
 };
 export type PaymentSettings = {
   methods: { cod: boolean; mpesa: boolean; paystack: boolean; invoice: boolean }; invoiceDueDays: number;
-  bank: { bankName: string; accountName: string; accountNumber: string; branch: string; swift: string; paybill: string; paybillAccount: string; till: string; instructions: string };
+  bank: { bankName: string; accountName: string; accountNumber: string; branch: string; swift: string; paybill: string; paybillAccount: string; till: string; tillImageUrl: string; instructions: string };
 };
 export type PaymentRow = { id: string; kind: "charge" | "refund"; method: string; status: "pending" | "paid" | "failed" | "cancelled"; amountCents: number; phone: string | null; receipt: string | null; failure: string | null; createdAt: string; paidAt: string | null; orderId: string; orderNumber: string; currency: string; customerName: string };
 export type AwaitingRow = { orderId: string; orderNumber: string; currency: string; customerName: string; method: "mpesa" | "paystack" | "invoice"; createdAt: string; invoiceNumber: string | null; dueAt: string | null; customerReference: string | null; reportedAt: string | null; dueCents: number };
@@ -128,7 +130,7 @@ export type DeliveryPointInput = { name: string; type: DeliveryPoint["type"]; fe
 export type OrderRow = { id: string; number: string; paymentMethod: string; paymentStatus: string; createdAt: string; totalCents: number; currency: string; customerName: string; customerEmail: string; deliveryPoint: string | null; parts: { seller: string; status: OrderStatus }[] };
 export type OrderItem = { id: string; name: string; label: string; imageUrl: string | null; unitPriceCents: number; quantity: number; lineTotalCents: number };
 export type OrderFull = {
-  id: string; number: string; currency: string; guest: boolean; paymentMethod: "cod" | "mpesa" | "paystack" | "invoice"; paymentStatus: "paid" | "unpaid"; paidAt: string | null; refundedCents: number; refundDueCents: number; payments: PaymentRow[]; invoice: { number: string; dueAt: string; customerReference: string | null; reportedAt: string | null } | null; discountCents: number; couponCode: string | null; subtotalCents: number; shippingCents: number; totalCents: number; createdAt: string; note: string | null;
+  id: string; number: string; currency: string; guest: boolean; paymentMethod: "cod" | "mpesa" | "paystack" | "invoice"; paymentStatus: "paid" | "unpaid"; paidAt: string | null; refundedCents: number; refundDueCents: number; payments: PaymentRow[]; invoice: { number: string; issuedAt?: string; dueAt: string; customerReference: string | null; reportedAt: string | null } | null; paymentDetails?: PaymentSettings["bank"]; discountCents: number; couponCode: string | null; subtotalCents: number; shippingCents: number; totalCents: number; createdAt: string; note: string | null;
   contact: { name: string; email: string; phone: string };
   shipTo: { recipient: string; phone: string; line1: string; line2: string | null; city: string; region: string | null; postalCode: string | null; country: string };
   deliveryPoint: { id: string | null; name: string | null; type: "camp" | "center" | "pickup" | null };
@@ -190,7 +192,19 @@ export const adminApi = {
   setCustomRequestStatus: async (id: string, b: { status: CustomStatus; message?: string }) => (await request<{ data: CustomRequest }>(`/custom-requests/${id}/status`, send("POST", b))).data,
   sellers: (p: { status?: string; q?: string } = {}) => request<{ data: Seller[]; counts: Partial<Record<SellerStatus, number>> }>(`/sellers${qs(p)}`),
   seller: async (id: string) => (await request<{ data: Seller }>(`/sellers/${id}`)).data,
-  updateSeller: async (id: string, b: Partial<{ adminNotes: string | null; commissionPercent: number; payoutDetails: string | null }>) => (await request<{ data: Seller }>(`/sellers/${id}`, send("PATCH", b))).data,
+  verification: async (id: string) => (await request<{ data: Verification }>(`/sellers/${id}/verification`)).data,
+  reviewDocument: async (id: string, kind: string, decision: "accepted" | "rejected", note?: string) => (await request<{ data: Verification }>(`/sellers/${id}/verification/${kind}/review`, send("POST", { decision, note }))).data,
+  revokeVerification: async (id: string, note: string) => (await request<{ data: Verification }>(`/sellers/${id}/verification/revoke`, send("POST", { note }))).data,
+  openDocument: async (id: string, kind: string) => {
+    const w = window.open("", "_blank");
+    try {
+      const r = await fetch(`${API_URL}/api/admin/sellers/${id}/verification/${kind}/file`, { headers: { Authorization: `Bearer ${getToken()}` } });
+      if (!r.ok) throw new ApiError("Couldn't open the document.", r.status);
+      const url = URL.createObjectURL(await r.blob());
+      if (w) w.location.href = url; else window.location.href = url;
+    } catch (e) { w?.close(); throw e; }
+  },
+  updateSeller: async (id: string, b: Partial<{ isOfficial: boolean; adminNotes: string | null; commissionPercent: number; payoutDetails: string | null }>) => (await request<{ data: Seller }>(`/sellers/${id}`, send("PATCH", b))).data,
   sellerAction: async (id: string, action: SellerAction, note?: string) => (await request<{ data: Seller }>(`/sellers/${id}/status`, send("POST", { action, note }))).data,
 
   categories: async () => (await request<{ data: Category[] }>("/categories")).data,
@@ -229,6 +243,7 @@ export const adminApi = {
     return r.blob();
   },
 
+  setTillImage: async (b: { imageDataUrl: string } | { remove: true }) => (await request<{ data: PaymentSettings }>("/settings/payments/till-image", send("POST", b))).data,
   settings: async () => (await request<{ data: Settings }>("/settings")).data,
   saveSetting: async <K extends keyof Settings>(key: K, value: Settings[K]) => (await request<{ data: Settings[K] }>(`/settings/${key}`, send("PUT", value))).data,
 

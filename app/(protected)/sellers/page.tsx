@@ -71,7 +71,8 @@ function List() {
                 <tr key={s.id} className="hover:bg-slate-50/60">
                   <td className="px-4 py-3">
                     <Link href={`/sellers/${s.id}`} className="block font-semibold text-[#007cc2] hover:underline">{s.name}</Link>
-                    <span className="text-xs text-slate-500">{s.contactName} · {s.contactEmail}</span>
+                    {s.isVerified && <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Verified</span>}{s.isOfficial && <span className="ml-2 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">Official</span>}
+                    <span className="block text-xs text-slate-500">{s.contactName} · {s.contactEmail}</span>
                   </td>
                   <td className="px-4 py-3 text-slate-600">{[s.city, s.country].filter(Boolean).join(", ") || "-"}</td>
                   <td className="px-4 py-3">

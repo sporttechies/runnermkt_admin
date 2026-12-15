@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { adminApi, type PaymentSettings, type Settings } from "@/lib/api";
-import { ErrorNote, Notice, areaCls, errMsg, inputCls, primaryBtn } from "@/components/modal";
+import { ErrorNote, Notice, areaCls, errMsg, ghostBtn, inputCls, primaryBtn } from "@/components/modal";
+import { photoToDataUrl } from "@/lib/photo";
 
 type Key = keyof Settings;
 
@@ -32,6 +33,7 @@ export default function SettingsPage() {
   const [prov, setProv] = useState<Awaited<ReturnType<typeof adminApi.paymentStatus>> | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<Key | "">("");
+  const [tillBusy, setTillBusy] = useState(false);
   const [saved, setSaved] = useState<Key | "">("");
 
   useEffect(() => {
@@ -109,6 +111,21 @@ export default function SettingsPage() {
               {([["bankName", "Bank"], ["accountName", "Account name"], ["accountNumber", "Account number"], ["branch", "Branch"], ["swift", "SWIFT code"], ["paybill", "M-Pesa paybill number"], ["paybillAccount", "Paybill account name"], ["till", "M-Pesa till number"]] as const).map(([k, l]) => (
                 <label key={k} className="block text-sm font-semibold">{l}<input value={pay.bank[k]} onChange={(e) => setPay({ ...pay, bank: { ...pay.bank, [k]: e.target.value } })} maxLength={80} className={inputCls} /></label>
               ))}
+            </div>
+            <div className="rounded-xl border border-slate-200 p-3">
+              <p className="text-sm font-semibold">Lipa na M-Pesa till sticker</p>
+              <p className="mt-0.5 text-xs text-slate-500">The picture customers see on invoices next to the till number. Upload a clear photo or scan of your own sticker; it is saved as soon as you choose it.</p>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {pay.bank.tillImageUrl ? <img src={pay.bank.tillImageUrl} alt="Till sticker" className="mt-2 max-h-48 rounded-lg border border-slate-200" /> : <p className="mt-2 rounded-lg bg-slate-50 p-2 text-xs text-slate-500">Using the built-in sample sticker. Upload yours so customers see the correct till.</p>}
+              <div className="mt-2 flex flex-wrap gap-2">
+                <label className={`${ghostBtn} cursor-pointer ${tillBusy ? "pointer-events-none opacity-60" : ""}`}>{tillBusy ? "Saving…" : pay.bank.tillImageUrl ? "Replace picture" : "Upload picture"}
+                  <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={async (e) => {
+                    const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
+                    setTillBusy(true); setError("");
+                    try { const next = await adminApi.setTillImage({ imageDataUrl: await photoToDataUrl(f, 1400) }); setPay((p) => (p ? { ...p, bank: { ...p.bank, tillImageUrl: next.bank.tillImageUrl } } : p)); } catch (err) { setError(errMsg(err)); } finally { setTillBusy(false); }
+                  }} /></label>
+                {pay.bank.tillImageUrl && <button type="button" disabled={tillBusy} className={ghostBtn} onClick={async () => { setTillBusy(true); setError(""); try { await adminApi.setTillImage({ remove: true }); setPay((p) => (p ? { ...p, bank: { ...p.bank, tillImageUrl: "" } } : p)); } catch (err) { setError(errMsg(err)); } finally { setTillBusy(false); } }}>Use the sample again</button>}
+              </div>
             </div>
             <label className="block text-sm font-semibold">Extra instructions <span className="font-normal text-slate-500">(optional)</span><textarea rows={2} maxLength={500} value={pay.bank.instructions} onChange={(e) => setPay({ ...pay, bank: { ...pay.bank, instructions: e.target.value } })} placeholder="Use the order number as the payment reference." className={areaCls} /></label>
           </Section>

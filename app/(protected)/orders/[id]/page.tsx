@@ -46,6 +46,7 @@ export default function OrderPage() {
       <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
         <div className="space-y-5">
           <PaymentBox o={o} onChange={() => adminApi.order(id).then(setO)} />
+          <Link href={`/orders/${id}/invoice`} className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Preview invoice and receipt</Link>
           {cashDue && <p className="rounded-2xl border border-[#f1dfae] bg-[#fff4dc] p-4 text-sm text-[#7a5200]">Collect <span className="font-bold">{formatCents(o.totalCents, o.currency)}</span> in cash or M-Pesa from the customer when you {pickup ? "hand it over" : "deliver it"}.</p>}
           {bulk && <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm"><span>{ready(bulk)} parts are ready for the same step.</span><button disabled={!!stepBusy} onClick={() => step(null, bulk)} className={primaryBtn}>{stepBusy === "all" ? "Saving…" : `${LABEL[bulk]} for all parts`}</button></div>}
           <ErrorNote message={stepError} />
