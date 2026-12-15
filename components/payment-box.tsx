@@ -34,7 +34,18 @@ export function PaymentBox({ o, onChange }: { o: OrderFull; onChange: () => void
       </div>
       <Notice message={notice} />
       {prepaid && <p className="mt-2 text-slate-600">{METHOD[o.paymentMethod]}{o.invoice && <> · Invoice <span className="font-semibold">{o.invoice.number}</span>, due {formatDateTime(o.invoice.dueAt)}</>}</p>}
-      {o.invoice?.customerReference && <p className="mt-2 rounded-lg bg-[#fff4dc] p-3 text-[#a36a00]">Customer says they paid. Their reference: <span className="font-semibold">{o.invoice.customerReference}</span></p>}
+      {o.invoice?.customerReference && o.paymentStatus !== "paid" && (
+        <div className="mt-2 rounded-lg bg-[#fff4dc] p-3 text-[#7a5200]">
+          <p className="font-semibold">Customer says they paid{o.invoice.reportedAt ? ` · ${formatDateTime(o.invoice.reportedAt)}` : ""}</p>
+          <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5">
+            {o.invoice.claimMethod && <><dt>Paid by</dt><dd className="font-semibold">{o.invoice.claimMethod === "mpesa" ? "M-Pesa" : "Bank transfer"}</dd></>}
+            <dt>Code / slip number</dt><dd className="font-semibold">{o.invoice.customerReference}</dd>
+            {o.invoice.claimAmountCents ? <><dt>Amount they say</dt><dd className="font-semibold">{formatCents(o.invoice.claimAmountCents, o.currency)}</dd></> : null}
+            {o.invoice.claimPayer && <><dt>Paid from</dt><dd className="font-semibold">{o.invoice.claimPayer}</dd></>}
+          </dl>
+          <p className="mt-1.5 text-xs">Find this code in your {o.invoice.claimMethod === "bank" ? "bank statement" : "M-Pesa statement"}, then press &quot;Mark as paid&quot; below.</p>
+        </div>
+      )}
       {o.refundDueCents > 0 && <p className="mt-2 rounded-lg bg-red-50 p-3 text-red-700">Refund due to the customer for cancelled parts: <span className="font-bold">{formatCents(o.refundDueCents, o.currency)}</span></p>}
       {o.payments.length > 0 && (
         <ul className="mt-3 divide-y divide-slate-100 border-t border-slate-100">

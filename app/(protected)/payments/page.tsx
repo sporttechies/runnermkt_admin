@@ -37,7 +37,7 @@ export default function PaymentsPage() {
                     <td className="px-4 py-3">{METHOD[a.method]}{a.invoiceNumber && <span className="block text-xs text-slate-500">{a.invoiceNumber}</span>}</td>
                     <td className="px-4 py-3 font-semibold">{formatCents(a.dueCents, a.currency)}</td>
                     <td className="px-4 py-3 text-xs">{a.dueAt ? formatDateTime(a.dueAt) : "Within the hour"}</td>
-                    <td className="px-4 py-3">{a.customerReference ? <span className="font-semibold text-[#a36a00]">{a.customerReference}</span> : <span className="text-slate-400">Nothing yet</span>}</td>
+                    <td className="px-4 py-3">{a.customerReference ? <span className="font-semibold text-[#a36a00]">{a.customerReference}<span className="block text-xs font-normal text-slate-500">{a.claimMethod === "mpesa" ? "M-Pesa" : a.claimMethod === "bank" ? "Bank" : ""}{a.claimAmountCents ? ` · ${formatCents(a.claimAmountCents, a.currency)}` : ""}</span></span> : <span className="text-slate-400">Nothing yet</span>}</td>
                   </tr>
                 ))}
               </tbody>
