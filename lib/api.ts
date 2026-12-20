@@ -100,6 +100,8 @@ export type CustomRequest = {
 };
 export type CustomPatch = { englishBrief?: string | null; adminNote?: string | null; priceCents?: number | null; estimatedDays?: number; sellerId?: string | null };
 export type Brand = { id: string; slug: string; name: string; imageUrl: string | null; sortOrder: number; active: boolean; productCount: number };
+export type HeroSlide = { id: string; title: string; imageUrl: string; mobileImageUrl: string | null; linkUrl: string | null; sortOrder: number; active: boolean; startsAt: string | null; endsAt: string | null };
+export type HeroSlideInput = { title: string; linkUrl: string | null; active: boolean; sortOrder?: number; startsAt: string | null; endsAt: string | null; imageDataUrl?: string; mobileImageDataUrl?: string; removeMobileImage?: boolean };
 export type BrandInput = { name: string; sortOrder: number; active: boolean; imageDataUrl?: string; removeImage?: boolean };
 export type CategoryInput = { name: string; description: string | null; sortOrder: number; active: boolean; imageDataUrl?: string; removeImage?: boolean };
 
@@ -217,6 +219,10 @@ export const adminApi = {
   createCategory: async (b: CategoryInput) => (await request<{ data: Category }>("/categories", send("POST", b))).data,
   updateCategory: async (id: string, b: Partial<CategoryInput>) => (await request<{ data: Category }>(`/categories/${id}`, send("PATCH", b))).data,
   deleteCategory: (id: string) => request(`/categories/${id}`, send("DELETE")),
+  heroSlides: async () => (await request<{ data: HeroSlide[] }>("/hero-slides")).data,
+  createHeroSlide: async (b: HeroSlideInput) => (await request<{ data: HeroSlide }>("/hero-slides", send("POST", b))).data,
+  updateHeroSlide: async (id: string, b: Partial<HeroSlideInput>) => (await request<{ data: HeroSlide }>(`/hero-slides/${id}`, send("PATCH", b))).data,
+  deleteHeroSlide: (id: string) => request(`/hero-slides/${id}`, send("DELETE")),
   brands: async () => (await request<{ data: Brand[] }>("/brands")).data,
   createBrand: async (b: BrandInput) => (await request<{ data: Brand }>("/brands", send("POST", b))).data,
   updateBrand: async (id: string, b: Partial<BrandInput>) => (await request<{ data: Brand }>(`/brands/${id}`, send("PATCH", b))).data,

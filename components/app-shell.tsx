@@ -3,7 +3,7 @@
 import { ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { KeyRound, LayoutDashboard, LogOut, Package, ShoppingBag, Wallet, Store, Tags, Menu, ScrollText, Settings, ShieldCheck, Users, X, type LucideIcon, Bike, RotateCcw, Star, TicketPercent, CreditCard, MapPin, BadgeCheck, Gem } from "lucide-react";
+import { KeyRound, LayoutDashboard, LogOut, Package, ShoppingBag, Wallet, Store, Tags, Menu, ScrollText, Settings, ShieldCheck, Users, X, type LucideIcon, Bike, RotateCcw, Star, TicketPercent, CreditCard, MapPin, BadgeCheck, Gem, Images } from "lucide-react";
 import { adminApi, signOut, type Me } from "@/lib/api";
 
 const NAV: { label: string; href: string; icon: LucideIcon; title: string; owner?: boolean }[] = [
@@ -20,6 +20,7 @@ const NAV: { label: string; href: string; icon: LucideIcon; title: string; owner
   { label: "Finance", href: "/finance", icon: Wallet, title: "Finance" },
   { label: "Products", href: "/products", icon: Package, title: "Products" },
   { label: "Categories", href: "/categories", icon: Tags, title: "Categories" },
+  { label: "Home banners", href: "/banners", icon: Images, title: "Home banners" },
   { label: "Brands", href: "/brands", icon: BadgeCheck, title: "Brands" },
   { label: "Staff", href: "/staff", icon: ShieldCheck, title: "Staff and roles", owner: true },
   { label: "Accounts", href: "/accounts", icon: Users, title: "Customers and sellers" },
